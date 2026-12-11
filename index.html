@@ -3,16 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Hero Arena Brawl — Game by Priyanshu (martiiinya)</title>
+  <title>Avengers Arena 3D — Game by Priyanshu (martiiinya)</title>
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
     body {
       margin: 0;
-      background: #050811;
+      background: #04060c;
       color: #f8fafc;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       overflow: hidden;
     }
+
+    /* Hollow Knight-inspired dark atmospheric screens + Avengers crimson/cyan/gold accents */
     .screen {
       display: none;
       width: 100vw;
@@ -21,40 +24,41 @@
       flex-direction: column;
       justify-content: center;
       align-items: center;
-      gap: 13px;
+      gap: 12px;
       position: relative;
       overflow: hidden;
       background:
-        radial-gradient(circle at 20% 20%, rgba(220, 38, 38, 0.24), transparent 42%),
-        radial-gradient(circle at 80% 25%, rgba(56, 189, 248, 0.22), transparent 45%),
-        radial-gradient(circle at 50% 85%, rgba(234, 179, 8, 0.16), transparent 50%),
-        linear-gradient(160deg, #070b16 0%, #0d1528 55%, #060912 100%);
+        radial-gradient(circle at 50% 24%, rgba(226, 232, 240, 0.14), rgba(15, 23, 42, 0.72) 38%, rgba(3, 5, 10, 0.98) 82%),
+        radial-gradient(circle at 15% 80%, rgba(220, 38, 38, 0.16), transparent 45%),
+        radial-gradient(circle at 85% 80%, rgba(56, 189, 248, 0.16), transparent 45%),
+        #04060c;
     }
     .screen.active { display: flex; }
 
-    /* Avengers-inspired tactical grid & emblem watermark backdrop */
-    .screen::before {
-      content: "";
+    /* Subtle drifting embers/spores like template 1 */
+    .embers {
       position: absolute;
       inset: 0;
       pointer-events: none;
       background-image:
-        linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
-      background-size: 44px 44px;
+        radial-gradient(2px 2px at 18% 28%, rgba(255,255,255,0.55), transparent),
+        radial-gradient(2px 2px at 74% 36%, rgba(251,191,36,0.5), transparent),
+        radial-gradient(1.5px 1.5px at 42% 72%, rgba(56,189,248,0.45), transparent),
+        radial-gradient(2px 2px at 84% 68%, rgba(248,113,113,0.45), transparent),
+        radial-gradient(1.5px 1.5px at 28% 84%, rgba(255,255,255,0.4), transparent);
       z-index: 0;
     }
     .screen::after {
       content: "A";
       position: absolute;
-      font-size: min(44vw, 340px);
+      font-size: min(40vw, 310px);
       font-weight: 900;
       font-style: italic;
-      color: rgba(248, 250, 252, 0.035);
-      border: 8px solid rgba(248, 250, 252, 0.035);
+      color: rgba(248, 250, 252, 0.03);
+      border: 7px solid rgba(248, 250, 252, 0.03);
       border-radius: 50%;
-      width: min(56vw, 420px);
-      height: min(56vw, 420px);
+      width: min(52vw, 390px);
+      height: min(52vw, 390px);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -63,87 +67,178 @@
     }
     .screen > * { position: relative; z-index: 1; }
 
+    /* Loading Screen */
+    #loadingScreen {
+      background:
+        radial-gradient(circle at 50% 42%, rgba(226, 232, 240, 0.16), rgba(4, 6, 12, 0.96) 68%),
+        #03050a;
+      gap: 16px;
+    }
+    .ornate-line {
+      font-size: 16px;
+      letter-spacing: 6px;
+      color: rgba(248, 250, 252, 0.72);
+      text-shadow: 0 0 14px rgba(255, 255, 255, 0.35);
+    }
+    .load-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(26px, 5.5vw, 48px);
+      letter-spacing: 3px;
+      text-align: center;
+      text-transform: uppercase;
+      text-shadow: 0 0 24px rgba(226, 232, 240, 0.45);
+      margin: 0;
+    }
+    .load-bar-wrap {
+      width: min(360px, 82vw);
+      height: 8px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(226, 232, 240, 0.35);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .load-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #f8fafc, #ef4444);
+      transition: width 0.12s linear;
+    }
+
     .creator-badge {
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 800;
-      letter-spacing: 1.6px;
+      letter-spacing: 1.5px;
       text-transform: uppercase;
       color: #fbbf24;
-      background: rgba(15, 23, 42, 0.85);
+      background: rgba(10, 15, 28, 0.88);
       border: 1px solid rgba(251, 191, 36, 0.45);
-      padding: 5px 14px;
+      padding: 4px 13px;
       border-radius: 999px;
     }
     h1 {
+      font-family: Georgia, "Times New Roman", serif;
       margin: 0;
-      font-size: clamp(24px, 5vw, 42px);
+      font-size: clamp(24px, 4.8vw, 42px);
+      letter-spacing: 2px;
+      text-align: center;
+      text-shadow: 0 0 22px rgba(248, 250, 252, 0.35);
+    }
+    h2 {
+      font-family: Georgia, "Times New Roman", serif;
+      margin: 0;
+      font-size: clamp(20px, 3.8vw, 30px);
       letter-spacing: 1.2px;
       text-align: center;
-      text-shadow: 0 4px 20px rgba(56, 189, 248, 0.35);
     }
-    h2 { margin: 0; font-size: clamp(20px, 4vw, 30px); text-align: center; }
-    .sub { color: #cbd5e1; font-size: 13px; text-align: center; max-width: 560px; }
-    .row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; }
+    .sub { color: #cbd5e1; font-size: 13px; text-align: center; max-width: 580px; }
+    .row { display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; align-items: center; }
     .grid-4 {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-      gap: 10px;
+      gap: 9px;
       width: 100%;
-      max-width: 740px;
+      max-width: 760px;
     }
     .card {
-      background: rgba(15, 23, 42, 0.88);
-      border: 2px solid #334155;
+      background: rgba(10, 15, 29, 0.88);
+      border: 1.5px solid #334155;
       border-radius: 12px;
-      padding: 12px;
+      padding: 11px;
       cursor: pointer;
       text-align: left;
       transition: 0.15s;
     }
-    .card:hover { border-color: #94a3b8; transform: translateY(-1px); }
-    .card.selected { border-color: #38bdf8; background: rgba(14, 165, 233, 0.2); box-shadow: 0 0 16px rgba(56, 189, 248, 0.25); }
-    .card-title { font-weight: 800; font-size: 15px; margin-bottom: 4px; }
-    .card-desc { font-size: 12px; color: #cbd5e1; line-height: 1.35; }
-    button {
-      background: linear-gradient(135deg, #2563eb, #1d4ed8);
-      color: #fff;
-      border: 1px solid rgba(147, 197, 253, 0.35);
-      border-radius: 10px;
-      padding: 11px 18px;
-      font-weight: 700;
-      font-size: 14px;
-      cursor: pointer;
+    .card:hover { border-color: #cbd5e1; transform: translateY(-1px); }
+    .card.selected {
+      border-color: #38bdf8;
+      background: rgba(14, 165, 233, 0.18);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.25);
     }
-    button:hover { filter: brightness(1.1); }
-    button.secondary { background: rgba(30, 41, 59, 0.9); border-color: #475569; }
-    button.power-btn { background: linear-gradient(135deg, #dc2626, #991b1b); border-color: rgba(252, 165, 165, 0.45); }
+    .card-title { font-weight: 800; font-size: 14px; margin-bottom: 3px; }
+    .card-desc { font-size: 11.5px; color: #cbd5e1; line-height: 1.32; }
+    button {
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      color: #f8fafc;
+      border: 1px solid rgba(226, 232, 240, 0.42);
+      border-radius: 10px;
+      padding: 10px 17px;
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+      letter-spacing: 0.4px;
+    }
+    button:hover { border-color: #ffffff; box-shadow: 0 0 14px rgba(248, 250, 252, 0.2); }
+    button.primary-go {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      border-color: rgba(147, 197, 253, 0.55);
+    }
+    button.power-btn {
+      background: linear-gradient(135deg, #dc2626, #991b1b);
+      border-color: rgba(252, 165, 165, 0.55);
+    }
     input {
-      background: rgba(15, 23, 42, 0.92);
+      background: rgba(10, 15, 29, 0.92);
       color: #fff;
       border: 1px solid #475569;
       border-radius: 8px;
       padding: 9px 12px;
-      font-size: 14px;
-      width: 170px;
+      font-size: 13.5px;
+      width: 165px;
     }
-    .pill-list { display: flex; flex-wrap: wrap; gap: 8px; max-width: 620px; justify-content: center; }
+    .pill-list { display: flex; flex-wrap: wrap; gap: 7px; max-width: 640px; justify-content: center; }
     .pill {
       background: rgba(15, 23, 42, 0.9);
       border: 1px solid #475569;
-      padding: 5px 11px;
+      padding: 4px 10px;
       border-radius: 999px;
-      font-size: 12px;
-    }
-    .footer-credit {
-      font-size: 12px;
-      color: #94a3b8;
-      margin-top: 2px;
+      font-size: 11.5px;
     }
 
-    /* Game Screen */
-    #gameScreen { padding: 0; background: #050811; }
-    #gameScreen::before, #gameScreen::after { display: none; }
-    canvas { display: block; width: 100vw; height: 100vh; }
+    /* Neon Blue vs Crimson Red VS Screen (inspired by Template 3) */
+    #vsScreen {
+      background:
+        linear-gradient(115deg, rgba(2, 132, 199, 0.34) 0%, rgba(4, 7, 16, 0.92) 48%, rgba(225, 29, 72, 0.36) 100%),
+        #040710;
+    }
+    .vs-stage {
+      width: min(860px, 95vw);
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 14px;
+      padding: 18px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(5, 9, 20, 0.72);
+    }
+    .vs-side-blue {
+      border-left: 4px solid #38bdf8;
+      padding: 12px 14px;
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.16), transparent);
+      border-radius: 8px;
+    }
+    .vs-side-red {
+      border-right: 4px solid #fb7185;
+      padding: 12px 14px;
+      text-align: right;
+      background: linear-gradient(270deg, rgba(251, 113, 133, 0.16), transparent);
+      border-radius: 8px;
+    }
+    .vs-emblem {
+      font-style: italic;
+      font-weight: 900;
+      font-size: clamp(36px, 7vw, 64px);
+      color: #ffffff;
+      text-shadow: 0 0 18px #f59e0b, 0 0 36px #ef4444;
+      padding: 0 8px;
+    }
+
+    /* 3D Game Screen */
+    #gameScreen { padding: 0; background: #04060c; }
+    #gameScreen::after { display: none; }
+    #threeContainer { width: 100vw; height: 100vh; position: relative; }
+    #threeContainer canvas { display: block; width: 100%; height: 100%; }
+
     .hud-top {
       position: absolute;
       top: 10px;
@@ -158,8 +253,8 @@
     }
     .hp-box {
       width: 37%;
-      max-width: 270px;
-      background: rgba(15, 23, 42, 0.85);
+      max-width: 275px;
+      background: rgba(10, 15, 29, 0.85);
       border: 1px solid #475569;
       border-radius: 10px;
       padding: 8px;
@@ -168,7 +263,7 @@
     .bar-fill { height: 100%; width: 100%; background: #22c55e; transition: width 0.08s; }
     .enemy-fill { background: #ef4444; }
     .round-box {
-      background: rgba(15, 23, 42, 0.88);
+      background: rgba(10, 15, 29, 0.9);
       border: 1px solid #64748b;
       border-radius: 10px;
       padding: 7px 12px;
@@ -178,7 +273,7 @@
     }
     .hud-credit { font-size: 10px; color: #fbbf24; margin-top: 2px; }
 
-    /* Mobile / Touch Controls */
+    /* Touch Controls */
     #joyZone {
       position: absolute;
       left: 24px;
@@ -197,7 +292,7 @@
       width: 50px;
       height: 50px;
       border-radius: 50%;
-      background: rgba(56, 189, 248, 0.8);
+      background: rgba(56, 189, 248, 0.85);
       border: 2px solid #fff;
     }
     .action-cluster {
@@ -213,16 +308,17 @@
       width: 68px;
       height: 68px;
       border-radius: 50%;
-      font-size: 12px;
+      font-size: 11.5px;
       padding: 0;
       box-shadow: 0 6px 18px rgba(0,0,0,0.45);
     }
     .touch-power { width: 78px; height: 78px; }
+
     #overlayBanner {
       display: none;
       position: absolute;
       inset: 0;
-      background: rgba(2, 6, 23, 0.82);
+      background: rgba(2, 6, 23, 0.84);
       z-index: 20;
       flex-direction: column;
       justify-content: center;
@@ -236,62 +332,101 @@
 </head>
 <body>
 
-  <!-- 1. MAIN SCREEN -->
-  <section id="mainScreen" class="screen active">
+  <!-- 0. LOADING SCREEN (Hollow Knight dark ornate aura + Avengers 3D intro) -->
+  <section id="loadingScreen" class="screen active">
+    <div class="embers"></div>
     <div class="creator-badge">Game by Priyanshu ( martiiinya )</div>
-    <h1>AVENGERS INITIATIVE: ARENA BRAWL</h1>
-    <p class="sub">360° open-ish arena movement, special powers, 4 maps, aur Best-of-3 rounds. Original hero-inspired roster &amp; local room/friend state included.</p>
+    <div class="ornate-line">✦ ━━━ ❖ ━━━ ✦</div>
+    <h1 class="load-title">AVENGERS ARENA 3D</h1>
+    <div class="ornate-line">✦ ━━━ ❖ ━━━ ✦</div>
+    <div id="loadStatus" class="sub">Initializing 3D Combat Engine &amp; Hero Roster...</div>
+    <div class="load-bar-wrap"><div id="loadBarFill" class="load-bar-fill"></div></div>
+    <button id="btnSkipLoad" style="display:none;" class="primary-go">Continue to Main Menu</button>
+  </section>
+
+  <!-- 1. MAIN SCREEN -->
+  <section id="mainScreen" class="screen">
+    <div class="embers"></div>
+    <div class="creator-badge">Game by Priyanshu ( martiiinya )</div>
+    <div class="ornate-line">✦ ━━━ ❖ ━━━ ✦</div>
+    <h1>AVENGERS ARENA 3D</h1>
+    <p class="sub">3D articulated fighters, 360° open-ish arena movement, special hero powers, 4 maps, aur Best-of-3 rounds.</p>
 
     <div class="row">
-      <button id="btnGoLobby">Enter Lobby &amp; Play</button>
-      <button id="btnCreateRoom" class="secondary">Create Room</button>
+      <button id="btnGoLobby" class="primary-go">Start Game / Lobby</button>
+      <button id="btnCreateRoom">Create Room</button>
       <input id="roomInput" type="text" placeholder="Room Code (e.g. 4821)" />
-      <button id="btnJoinRoom" class="secondary">Join Room</button>
+      <button id="btnJoinRoom">Join Room</button>
     </div>
 
     <div class="row">
       <input id="friendInput" type="text" placeholder="Friend name / ID" />
-      <button id="btnAddFriend" class="secondary">Add Friend</button>
+      <button id="btnAddFriend">Add Friend</button>
     </div>
 
     <div id="statusText" class="sub">Room: None | Friends: 0</div>
     <div id="friendsList" class="pill-list"></div>
-    <div class="footer-credit">Game by Priyanshu ( martiiinya )</div>
+    <div class="sub" style="font-size:11.5px; color:#fbbf24;">Game by Priyanshu ( martiiinya )</div>
   </section>
 
   <!-- 2. LOBBY SCREEN (CHARACTER + WEAPON) -->
   <section id="lobbyScreen" class="screen">
+    <div class="embers"></div>
     <div class="creator-badge">Game by Priyanshu ( martiiinya )</div>
-    <h2>LOBBY — SELECT HERO &amp; WEAPON</h2>
+    <h2>3D LOBBY — HERO &amp; WEAPON</h2>
 
-    <div class="sub">1. Choose Character (with special power)</div>
+    <div class="sub">1. Select 3D Character (with fighting poses &amp; special power)</div>
     <div id="charGrid" class="grid-4"></div>
 
-    <div class="sub">2. Choose Weapon</div>
+    <div class="sub">2. Select Weapon</div>
     <div id="weaponGrid" class="grid-4"></div>
 
     <div class="row">
-      <button id="btnBackMain" class="secondary">Back</button>
-      <button id="btnToMap">Next: Select Map (4)</button>
+      <button id="btnBackMain">Back</button>
+      <button id="btnToMap" class="primary-go">Next: Select Map (4)</button>
     </div>
   </section>
 
   <!-- 3. MAP SELECTION SCREEN (4 MAPS) -->
   <section id="mapScreen" class="screen">
+    <div class="embers"></div>
     <div class="creator-badge">Game by Priyanshu ( martiiinya )</div>
-    <h2>SELECT ARENA MAP (4 OPTIONS)</h2>
-    <p class="sub">Chhota aur open arena map jahan 360° movement aur cover blocks smoothly kaam karein.</p>
+    <h2>SELECT 3D ARENA MAP (4 OPTIONS)</h2>
+    <p class="sub">Chhota aur open 3D arena map jahan 360° movement, 3D cover blocks, aur fighting animations chalte hain.</p>
     <div id="mapGrid" class="grid-4"></div>
 
     <div class="row">
-      <button id="btnBackLobby" class="secondary">Back to Lobby</button>
-      <button id="btnStartMatch">Start 3-Round Fight</button>
+      <button id="btnBackLobby">Back to Lobby</button>
+      <button id="btnShowVs" class="primary-go">Enter VS Screen &amp; Fight</button>
     </div>
   </section>
 
-  <!-- 4. GAME ARENA SCREEN -->
+  <!-- 3.5 NEON BLUE VS RED BATTLE SCREEN (Template 3 inspired) -->
+  <section id="vsScreen" class="screen">
+    <div class="creator-badge">Game by Priyanshu ( martiiinya )</div>
+    <div class="vs-stage">
+      <div class="vs-side-blue">
+        <div style="font-size:11px; color:#7dd3fc; font-weight:800;">PLAYER 1 (BLUE SIDE)</div>
+        <div id="vsP1Name" style="font-size:22px; font-weight:900; margin-top:4px;">Iron Vanguard</div>
+        <div id="vsP1Meta" style="font-size:12px; color:#cbd5e1; margin-top:4px;">Weapon • Power</div>
+      </div>
+      <div class="vs-emblem">VS</div>
+      <div class="vs-side-red">
+        <div style="font-size:11px; color:#fda4af; font-weight:800;">RIVAL (CRIMSON SIDE)</div>
+        <div id="vsP2Name" style="font-size:22px; font-weight:900; margin-top:4px;">Arc Striker</div>
+        <div id="vsP2Meta" style="font-size:12px; color:#cbd5e1; margin-top:4px;">Weapon • Power</div>
+      </div>
+    </div>
+    <div id="vsMapCaption" class="sub">Map: Sanctum Courtyard • Best of 3 Rounds</div>
+    <div class="row">
+      <button id="btnBackMap">Change Map</button>
+      <button id="btnStart3DMatch" class="primary-go">Fight Now (3D)</button>
+    </div>
+  </section>
+
+  <!-- 4. 3D GAME ARENA SCREEN -->
   <section id="gameScreen" class="screen">
-    <canvas id="gameCanvas"></canvas>
+    <div id="threeContainer"></div>
 
     <div class="hud-top">
       <div class="hp-box">
@@ -312,8 +447,8 @@
     <div id="joyZone"><div id="joyKnob"></div></div>
 
     <div class="action-cluster">
-      <button id="btnDash" class="secondary touch-act">DASH</button>
-      <button id="btnAttack" class="touch-act">ATTACK</button>
+      <button id="btnDash" class="touch-act">DASH</button>
+      <button id="btnAttack" class="primary-go touch-act">ATTACK</button>
       <button id="btnPower" class="power-btn touch-act touch-power">POWER</button>
     </div>
 
@@ -322,14 +457,14 @@
       <h2 id="bannerTitle">ROUND OVER</h2>
       <p id="bannerSub" class="sub"></p>
       <div class="row">
-        <button id="btnNextRound">Continue</button>
-        <button id="btnExitArena" class="secondary">Lobby</button>
+        <button id="btnNextRound" class="primary-go">Continue</button>
+        <button id="btnExitArena">Lobby</button>
       </div>
     </div>
   </section>
 
   <script>
-    // --- AUDIO ENGINE (Zero external files needed) ---
+    // --- AUDIO ENGINE ---
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     let audioCtx = null;
     function ensureAudio() {
@@ -352,24 +487,24 @@
 
     // --- ROSTER & DATA ---
     const CHARACTERS = [
-      { id: 'iron', name: 'Iron Vanguard', powerName: 'Repulsor Blast', color: '#ef4444', speed: 230, hp: 115, desc: 'Balanced armor + long-range energy beam.' },
-      { id: 'arc', name: 'Arc Striker', powerName: 'Thunder Surge', color: '#38bdf8', speed: 275, hp: 100, desc: 'Fast 360° agility + shockwave burst.' },
-      { id: 'web', name: 'Web Pulse', powerName: 'Snare Nova', color: '#f43f5e', speed: 265, hp: 105, desc: 'Quick dashes + radial impact pulse.' },
-      { id: 'titan', name: 'Gamma Titan', powerName: 'Quake Slam', color: '#22c55e', speed: 205, hp: 135, desc: 'Heavy tank + high-damage ground slam.' }
+      { id: 'iron', name: 'Iron Vanguard', powerName: 'Repulsor Blast', color: 0xef4444, hex: '#ef4444', speed: 7.2, hp: 115, desc: 'Balanced 3D armor + repulsor beam.' },
+      { id: 'arc', name: 'Arc Striker', powerName: 'Thunder Surge', color: 0x38bdf8, hex: '#38bdf8', speed: 8.6, hp: 100, desc: 'Fast 360° strikes + lightning burst.' },
+      { id: 'web', name: 'Web Pulse', powerName: 'Snare Nova', color: 0xf43f5e, hex: '#f43f5e', speed: 8.2, hp: 105, desc: 'Agile dashes + radial shock nova.' },
+      { id: 'titan', name: 'Gamma Titan', powerName: 'Quake Slam', color: 0x22c55e, hex: '#22c55e', speed: 6.4, hp: 135, desc: 'Heavy 3D brawler + ground slam.' }
     ];
 
     const WEAPONS = [
-      { id: 'blade', name: 'Plasma Blade', dmg: 16, range: 64, cd: 0.34, style: 'melee', desc: 'Fast close-range slash.' },
-      { id: 'gauntlet', name: 'Shock Gauntlet', dmg: 22, range: 54, cd: 0.45, style: 'melee', desc: 'Heavy knockback punch.' },
-      { id: 'blaster', name: 'Pulse Blaster', dmg: 14, range: 340, cd: 0.38, style: 'ranged', desc: 'Medium-speed energy shot.' },
-      { id: 'hammer', name: 'Gravity Hammer', dmg: 26, range: 72, cd: 0.62, style: 'melee', desc: 'Wide arc, slow cooldown.' }
+      { id: 'blade', name: 'Plasma Blade', dmg: 16, range: 2.3, cd: 0.34, style: 'melee', desc: 'Fast 3D slash pose.' },
+      { id: 'gauntlet', name: 'Shock Gauntlet', dmg: 22, range: 2.0, cd: 0.45, style: 'melee', desc: 'Heavy punch/kick combo pose.' },
+      { id: 'blaster', name: 'Pulse Blaster', dmg: 14, range: 12, cd: 0.38, style: 'ranged', desc: '3D energy bolt shot.' },
+      { id: 'hammer', name: 'Gravity Hammer', dmg: 26, range: 2.6, cd: 0.62, style: 'melee', desc: 'Wide overhead smash pose.' }
     ];
 
     const MAPS = [
-      { id: 'sanctum', name: '1. Sanctum Courtyard', bg: '#111827', grid: '#1f2937', obstacles: [{x: -90, y: -90, w: 60, h: 60}, {x: 30, y: 30, w: 60, h: 60}] },
-      { id: 'helipad', name: '2. Sky Helipad', bg: '#0f172a', grid: '#1e293b', obstacles: [{x: -130, y: 20, w: 70, h: 45}, {x: 60, y: -65, w: 70, h: 45}] },
-      { id: 'reactor', name: '3. Arc Reactor Ring', bg: '#17152b', grid: '#29254a', obstacles: [{x: -35, y: -120, w: 70, h: 40}, {x: -35, y: 80, w: 70, h: 40}] },
-      { id: 'foundry', name: '4. Titan Foundry', bg: '#1f1414', grid: '#362121', obstacles: [{x: -110, y: -55, w: 50, h: 110}, {x: 60, y: -55, w: 50, h: 110}] }
+      { id: 'sanctum', name: '1. Sanctum Courtyard', floor: 0x111827, grid: 0x293548, obstacles: [{x: -3.2, z: -3.2, w: 2.0, d: 2.0}, {x: 1.2, z: 1.2, w: 2.0, d: 2.0}] },
+      { id: 'helipad', name: '2. Sky Helipad', floor: 0x0f172a, grid: 0x1e3a5f, obstacles: [{x: -4.2, z: 0.6, w: 2.2, d: 1.6}, {x: 2.0, z: -2.2, w: 2.2, d: 1.6}] },
+      { id: 'reactor', name: '3. Arc Reactor Ring', floor: 0x17152b, grid: 0x3b336b, obstacles: [{x: -1.1, z: -4.0, w: 2.2, d: 1.5}, {x: -1.1, z: 2.5, w: 2.2, d: 1.5}] },
+      { id: 'foundry', name: '4. Titan Foundry', floor: 0x1f1414, grid: 0x4c2828, obstacles: [{x: -3.8, z: -2.0, w: 1.7, d: 4.0}, {x: 2.1, z: -2.0, w: 1.7, d: 4.0}] }
     ];
 
     const state = {
@@ -382,15 +517,39 @@
 
     // --- SCREEN NAVIGATION ---
     const screens = {
+      loading: document.getElementById('loadingScreen'),
       main: document.getElementById('mainScreen'),
       lobby: document.getElementById('lobbyScreen'),
       map: document.getElementById('mapScreen'),
+      vs: document.getElementById('vsScreen'),
       game: document.getElementById('gameScreen')
     };
     function showScreen(name) {
       Object.values(screens).forEach(s => s.classList.remove('active'));
       screens[name].classList.add('active');
     }
+
+    // Loading animation
+    (function runLoader() {
+      const bar = document.getElementById('loadBarFill');
+      const status = document.getElementById('loadStatus');
+      const skipBtn = document.getElementById('btnSkipLoad');
+      let pct = 0;
+      const timer = setInterval(() => {
+        pct += 8;
+        bar.style.width = Math.min(100, pct) + '%';
+        if (pct >= 40 && pct < 80) status.textContent = 'Building 3D Arena & Fighting Poses...';
+        else if (pct >= 80) status.textContent = 'Ready — Game by Priyanshu ( martiiinya )';
+        if (pct >= 100) {
+          clearInterval(timer);
+          skipBtn.style.display = 'inline-block';
+          setTimeout(() => {
+            if (screens.loading.classList.contains('active')) showScreen('main');
+          }, 450);
+        }
+      }, 95);
+      skipBtn.onclick = () => { ensureAudio(); showScreen('main'); };
+    })();
 
     function renderMainMeta() {
       document.getElementById('statusText').textContent =
@@ -412,7 +571,6 @@
       playTone(520, 'triangle', 0.12);
       renderMainMeta();
     };
-
     document.getElementById('btnJoinRoom').onclick = () => {
       ensureAudio();
       const val = document.getElementById('roomInput').value.trim();
@@ -421,7 +579,6 @@
       playTone(620, 'triangle', 0.12);
       renderMainMeta();
     };
-
     document.getElementById('btnAddFriend').onclick = () => {
       ensureAudio();
       const input = document.getElementById('friendInput');
@@ -440,15 +597,15 @@
     document.getElementById('btnBackMain').onclick = () => showScreen('main');
     document.getElementById('btnToMap').onclick = () => showScreen('map');
     document.getElementById('btnBackLobby').onclick = () => showScreen('lobby');
+    document.getElementById('btnBackMap').onclick = () => showScreen('map');
     document.getElementById('btnExitArena').onclick = () => { stopLoop(); showScreen('lobby'); };
 
-    // --- LOBBY & MAP CARDS ---
     function buildCards() {
       const charGrid = document.getElementById('charGrid');
       CHARACTERS.forEach(c => {
         const card = document.createElement('div');
         card.className = 'card' + (c.id === state.charId ? ' selected' : '');
-        card.innerHTML = `<div class="card-title" style="color:${c.color}">${c.name}</div><div class="card-desc"><b>Power:</b> ${c.powerName}<br>${c.desc}</div>`;
+        card.innerHTML = `<div class="card-title" style="color:${c.hex}">${c.name}</div><div class="card-desc"><b>Power:</b> ${c.powerName}<br>${c.desc}</div>`;
         card.onclick = () => {
           state.charId = c.id;
           charGrid.querySelectorAll('.card').forEach(el => el.classList.remove('selected'));
@@ -476,7 +633,7 @@
       MAPS.forEach(m => {
         const card = document.createElement('div');
         card.className = 'card' + (m.id === state.mapId ? ' selected' : '');
-        card.innerHTML = `<div class="card-title">${m.name}</div><div class="card-desc">Open 360° arena with ${m.obstacles.length} cover blocks.</div>`;
+        card.innerHTML = `<div class="card-title">${m.name}</div><div class="card-desc">3D open arena with ${m.obstacles.length} cover blocks.</div>`;
         card.onclick = () => {
           state.mapId = m.id;
           mapGrid.querySelectorAll('.card').forEach(el => el.classList.remove('selected'));
@@ -489,23 +646,167 @@
     buildCards();
     renderMainMeta();
 
-    // --- COMBAT ENGINE (360° + 3 ROUNDS + EFFECTS) ---
-    const canvas = document.getElementById('gameCanvas');
-    const ctx = canvas.getContext('2d');
-    const ARENA_W = 900;
-    const ARENA_H = 600;
+    function openVsScreen() {
+      const p1Char = CHARACTERS.find(c => c.id === state.charId) || CHARACTERS[0];
+      const p1Wep = WEAPONS.find(w => w.id === state.weaponId) || WEAPONS[0];
+      const p2Char = CHARACTERS[(CHARACTERS.findIndex(c => c.id === p1Char.id) + 1) % CHARACTERS.length];
+      const p2Wep = WEAPONS[(WEAPONS.findIndex(w => w.id === p1Wep.id) + 1) % WEAPONS.length];
+      const mapObj = MAPS.find(m => m.id === state.mapId) || MAPS[0];
 
-    let rafId = null;
-    let lastTime = 0;
-    let match = null;
-    let shakeTime = 0;
+      document.getElementById('vsP1Name').textContent = p1Char.name;
+      document.getElementById('vsP1Meta').textContent = `${p1Wep.name} • ${p1Char.powerName}`;
+      document.getElementById('vsP2Name').textContent = p2Char.name;
+      document.getElementById('vsP2Meta').textContent = `${p2Wep.name} • ${p2Char.powerName}`;
+      document.getElementById('vsMapCaption').textContent = `Arena: ${mapObj.name} • Best of 3 Rounds • Game by Priyanshu ( martiiinya )`;
+      showScreen('vs');
+    }
+    document.getElementById('btnShowVs').onclick = () => { ensureAudio(); openVsScreen(); };
+
+    // --- THREE.JS 3D ARENA & ARTICULATED FIGHTERS ---
+    const container = document.getElementById('threeContainer');
+    let scene, camera, renderer, arenaGroup;
+    let rafId = null, lastTime = 0, match = null, shakeTime = 0;
     const keys = {};
     const joyVec = { x: 0, y: 0 };
+
+    function initThree() {
+      if (renderer) return;
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x050814);
+      scene.fog = new THREE.FogExp2(0x050814, 0.032);
+
+      camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.set(0, 12.5, 13.5);
+      camera.lookAt(0, 0.6, 0);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      container.appendChild(renderer.domElement);
+
+      const hemi = new THREE.HemisphereLight(0xe2e8f0, 0x0f172a, 1.15);
+      scene.add(hemi);
+
+      const dirLight = new THREE.DirectionalLight(0xffffff, 1.35);
+      dirLight.position.set(8, 16, 10);
+      scene.add(dirLight);
+
+      const redAccent = new THREE.PointLight(0xef4444, 1.4, 22);
+      redAccent.position.set(-9, 5, -6);
+      scene.add(redAccent);
+
+      const blueAccent = new THREE.PointLight(0x38bdf8, 1.4, 22);
+      blueAccent.position.set(9, 5, 6);
+      scene.add(blueAccent);
+
+      arenaGroup = new THREE.Group();
+      scene.add(arenaGroup);
+
+      window.addEventListener('resize', () => {
+        if (!renderer || !camera) return;
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    }
+
+    function buildFighterMesh(colorHex, accentHex) {
+      const root = new THREE.Group();
+      const bodyMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.35, metalness: 0.45 });
+      const trimMat = new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.25, metalness: 0.6 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
+
+      // Torso
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.15, 0.55), bodyMat);
+      torso.position.y = 1.25;
+      root.add(torso);
+
+      // Head + visor
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 18, 18), bodyMat);
+      head.position.y = 2.15;
+      root.add(head);
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.14, 0.2), trimMat);
+      visor.position.set(0, 2.17, 0.28);
+      root.add(visor);
+
+      // Left & Right Arms (pivots at shoulder)
+      const leftArmPivot = new THREE.Group();
+      leftArmPivot.position.set(-0.66, 1.72, 0);
+      const lArm = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.85, 0.28), darkMat);
+      lArm.position.y = -0.38;
+      leftArmPivot.add(lArm);
+      root.add(leftArmPivot);
+
+      const rightArmPivot = new THREE.Group();
+      rightArmPivot.position.set(0.66, 1.72, 0);
+      const rArm = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.85, 0.28), trimMat);
+      rArm.position.y = -0.38;
+      // Weapon attachment on right hand
+      const wepMesh = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 1.15), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.4 }));
+      wepMesh.position.set(0, -0.75, 0.42);
+      rightArmPivot.add(rArm, wepMesh);
+      root.add(rightArmPivot);
+
+      // Left & Right Legs (pivots at hip)
+      const leftLegPivot = new THREE.Group();
+      leftLegPivot.position.set(-0.26, 0.68, 0);
+      const lLeg = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.72, 0.34), darkMat);
+      lLeg.position.y = -0.35;
+      leftLegPivot.add(lLeg);
+      root.add(leftLegPivot);
+
+      const rightLegPivot = new THREE.Group();
+      rightLegPivot.position.set(0.26, 0.68, 0);
+      const rLeg = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.72, 0.34), darkMat);
+      rLeg.position.y = -0.35;
+      rightLegPivot.add(rLeg);
+      root.add(rightLegPivot);
+
+      return { root, torso, leftArmPivot, rightArmPivot, leftLegPivot, rightLegPivot };
+    }
+
+    function rebuildArena(mapObj) {
+      while (arenaGroup.children.length > 0) {
+        arenaGroup.remove(arenaGroup.children[0]);
+      }
+      const floor = new THREE.Mesh(
+        new THREE.BoxGeometry(16, 0.4, 11),
+        new THREE.MeshStandardMaterial({ color: mapObj.floor, roughness: 0.75, metalness: 0.15 })
+      );
+      floor.position.y = -0.2;
+      arenaGroup.add(floor);
+
+      const grid = new THREE.GridHelper(16, 16, mapObj.grid, mapObj.grid);
+      grid.scale.z = 11 / 16;
+      grid.position.y = 0.01;
+      arenaGroup.add(grid);
+
+      // Border walls
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 });
+      const nWall = new THREE.Mesh(new THREE.BoxGeometry(16.4, 0.7, 0.3), wallMat);
+      nWall.position.set(0, 0.35, -5.65);
+      const sWall = nWall.clone();
+      sWall.position.z = 5.65;
+      const wWall = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.7, 11.6), wallMat);
+      wWall.position.set(-8.15, 0.35, 0);
+      const eWall = wWall.clone();
+      eWall.position.x = 8.15;
+      arenaGroup.add(nWall, sWall, wWall, eWall);
+
+      // 3D Cover blocks
+      const obsMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.4, metalness: 0.5 });
+      for (const ob of mapObj.obstacles) {
+        const cx = ob.x + ob.w / 2;
+        const cz = ob.z + ob.d / 2;
+        const block = new THREE.Mesh(new THREE.BoxGeometry(ob.w, 1.35, ob.d), obsMat);
+        block.position.set(cx, 0.675, cz);
+        arenaGroup.add(block);
+      }
+    }
 
     window.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; });
     window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 
-    // Virtual 360 Joystick
     const joyZone = document.getElementById('joyZone');
     const joyKnob = document.getElementById('joyKnob');
     let joyActive = false;
@@ -532,14 +833,16 @@
     window.addEventListener('pointermove', e => { if (joyActive) updateJoy(e.clientX, e.clientY); });
     window.addEventListener('pointerup', resetJoy);
 
-    function createFighter(isPlayer, charObj, wepObj, x, y) {
+    function createFighter3D(isPlayer, charObj, wepObj, x, z) {
+      const rig = buildFighterMesh(charObj.color, isPlayer ? 0x38bdf8 : 0xfb7185);
+      rig.root.position.set(x, 0, z);
+      scene.add(rig.root);
       return {
         isPlayer,
         name: isPlayer ? charObj.name : 'Rival Bot',
-        color: isPlayer ? charObj.color : '#f59e0b',
-        x, y,
-        r: 20,
-        aimAngle: isPlayer ? 0 : Math.PI,
+        x, z,
+        r: 0.65,
+        yaw: isPlayer ? Math.PI / 2 : -Math.PI / 2,
         maxHp: charObj.hp,
         hp: charObj.hp,
         speed: charObj.speed,
@@ -549,24 +852,38 @@
         pwrCd: 0,
         dashCd: 0,
         dashTimer: 0,
-        slashAnim: 0
+        poseTimer: 0,
+        poseType: 'idle',
+        walkPhase: 0,
+        rig
       };
     }
 
+    function clearMatchEntities() {
+      if (!match) return;
+      if (match.p1 && match.p1.rig) scene.remove(match.p1.rig.root);
+      if (match.p2 && match.p2.rig) scene.remove(match.p2.rig.root);
+      for (const pr of match.projectiles) scene.remove(pr.mesh);
+      for (const ef of match.effects) scene.remove(ef.mesh);
+    }
+
     function setupRound(roundNum, p1Wins, p2Wins) {
+      clearMatchEntities();
       const charObj = CHARACTERS.find(c => c.id === state.charId) || CHARACTERS[0];
       const wepObj = WEAPONS.find(w => w.id === state.weaponId) || WEAPONS[0];
       const botChar = CHARACTERS[(CHARACTERS.findIndex(c => c.id === charObj.id) + 1) % CHARACTERS.length];
       const botWep = WEAPONS[(WEAPONS.findIndex(w => w.id === wepObj.id) + 1) % WEAPONS.length];
       const mapObj = MAPS.find(m => m.id === state.mapId) || MAPS[0];
 
+      rebuildArena(mapObj);
+
       match = {
         round: roundNum,
         p1Wins,
         p2Wins,
         map: mapObj,
-        p1: createFighter(true, charObj, wepObj, -240, 0),
-        p2: createFighter(false, botChar, botWep, 240, 0),
+        p1: createFighter3D(true, charObj, wepObj, -4.5, 0),
+        p2: createFighter3D(false, botChar, botWep, 4.5, 0),
         projectiles: [],
         effects: [],
         over: false,
@@ -576,8 +893,9 @@
       updateHud();
     }
 
-    document.getElementById('btnStartMatch').onclick = () => {
+    document.getElementById('btnStart3DMatch').onclick = () => {
       ensureAudio();
+      initThree();
       showScreen('game');
       setupRound(1, 0, 0);
       lastTime = performance.now();
@@ -590,28 +908,38 @@
       rafId = null;
     }
 
-    function spawnEffect(x, y, color, radius = 26) {
-      match.effects.push({ x, y, color, r: 6, maxR: radius, alpha: 1 });
+    function spawn3DEffect(x, z, colorHex, maxScale = 2.8) {
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.25, 0.45, 24),
+        new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(x, 0.08, z);
+      scene.add(ring);
+      match.effects.push({ mesh: ring, scale: 0.4, maxScale, life: 0.32 });
     }
 
-    function resolveObstacleCollision(f, obstacles) {
-      const halfW = ARENA_W / 2 - f.r;
-      const halfH = ARENA_H / 2 - f.r;
-      f.x = Math.max(-halfW, Math.min(halfW, f.x));
-      f.y = Math.max(-halfH, Math.min(halfH, f.y));
+    function resolveObstacle3D(f, obstacles) {
+      const limX = 7.3;
+      const limZ = 4.8;
+      f.x = Math.max(-limX, Math.min(limX, f.x));
+      f.z = Math.max(-limZ, Math.min(limZ, f.z));
 
       for (const ob of obstacles) {
-        const closestX = Math.max(ob.x, Math.min(f.x, ob.x + ob.w));
-        const closestY = Math.max(ob.y, Math.min(f.y, ob.y + ob.h));
-        const dx = f.x - closestX;
-        const dy = f.y - closestY;
-        const d = Math.hypot(dx, dy);
-        if (d < f.r) {
-          const overlap = f.r - d;
-          const nx = d > 0.001 ? dx / d : 1;
-          const ny = d > 0.001 ? dy / d : 0;
-          f.x += nx * overlap;
-          f.y += ny * overlap;
+        const minX = ob.x - f.r;
+        const maxX = ob.x + ob.w + f.r;
+        const minZ = ob.z - f.r;
+        const maxZ = ob.z + ob.d + f.r;
+        if (f.x > minX && f.x < maxX && f.z > minZ && f.z < maxZ) {
+          const dLeft = Math.abs(f.x - minX);
+          const dRight = Math.abs(maxX - f.x);
+          const dTop = Math.abs(f.z - minZ);
+          const dBot = Math.abs(maxZ - f.z);
+          const m = Math.min(dLeft, dRight, dTop, dBot);
+          if (m === dLeft) f.x = minX;
+          else if (m === dRight) f.x = maxX;
+          else if (m === dTop) f.z = minZ;
+          else f.z = maxZ;
         }
       }
     }
@@ -619,27 +947,40 @@
     function doAttack(attacker, target) {
       if (!match || match.over || attacker.atkCd > 0) return;
       attacker.atkCd = attacker.wep.cd;
+      attacker.poseType = 'attack';
+      attacker.poseTimer = 0.22;
       playTone(attacker.wep.style === 'ranged' ? 760 : 280, 'square', 0.09, 0.08);
 
+      const dirX = Math.sin(attacker.yaw);
+      const dirZ = Math.cos(attacker.yaw);
+
       if (attacker.wep.style === 'ranged') {
+        const bolt = new THREE.Mesh(
+          new THREE.SphereGeometry(0.22, 12, 12),
+          new THREE.MeshBasicMaterial({ color: attacker.char.color })
+        );
+        bolt.position.set(attacker.x + dirX * 1.1, 1.35, attacker.z + dirZ * 1.1);
+        scene.add(bolt);
         match.projectiles.push({
           fromPlayer: attacker.isPlayer,
-          x: attacker.x + Math.cos(attacker.aimAngle) * 24,
-          y: attacker.y + Math.sin(attacker.aimAngle) * 24,
-          vx: Math.cos(attacker.aimAngle) * 520,
-          vy: Math.sin(attacker.aimAngle) * 520,
+          x: bolt.position.x,
+          z: bolt.position.z,
+          vx: dirX * 15,
+          vz: dirZ * 15,
           dmg: attacker.wep.dmg,
-          life: 0.75,
-          color: attacker.color
+          life: 0.9,
+          color: attacker.char.color,
+          mesh: bolt
         });
       } else {
-        attacker.slashAnim = 0.16;
-        const dist = Math.hypot(target.x - attacker.x, target.y - attacker.y);
-        const angleToTarget = Math.atan2(target.y - attacker.y, target.x - attacker.x);
-        const diff = Math.abs(Math.atan2(Math.sin(angleToTarget - attacker.aimAngle), Math.cos(angleToTarget - attacker.aimAngle)));
-        if (dist <= attacker.wep.range + target.r && diff < 1.15) {
+        const dist = Math.hypot(target.x - attacker.x, target.z - attacker.z);
+        const angleToTarget = Math.atan2(target.x - attacker.x, target.z - attacker.z);
+        const diff = Math.abs(Math.atan2(Math.sin(angleToTarget - attacker.yaw), Math.cos(angleToTarget - attacker.yaw)));
+        if (dist <= attacker.wep.range + target.r && diff < 1.1) {
           target.hp = Math.max(0, target.hp - attacker.wep.dmg);
-          spawnEffect(target.x, target.y, '#fde047', 30);
+          target.poseType = 'hit';
+          target.poseTimer = 0.18;
+          spawn3DEffect(target.x, target.z, 0xfde047, 2.2);
           shakeTime = 0.09;
           playTone(150, 'sawtooth', 0.12, 0.1);
         }
@@ -649,28 +990,41 @@
     function doPower(attacker, target) {
       if (!match || match.over || attacker.pwrCd > 0) return;
       attacker.pwrCd = 4.0;
+      attacker.poseType = 'power';
+      attacker.poseTimer = 0.32;
       playTone(920, 'sawtooth', 0.22, 0.12);
       shakeTime = 0.16;
 
+      const dirX = Math.sin(attacker.yaw);
+      const dirZ = Math.cos(attacker.yaw);
+
       if (attacker.char.id === 'iron') {
+        const beam = new THREE.Mesh(
+          new THREE.SphereGeometry(0.36, 14, 14),
+          new THREE.MeshBasicMaterial({ color: 0xf87171 })
+        );
+        beam.position.set(attacker.x + dirX * 1.2, 1.4, attacker.z + dirZ * 1.2);
+        scene.add(beam);
         match.projectiles.push({
           fromPlayer: attacker.isPlayer,
-          x: attacker.x + Math.cos(attacker.aimAngle) * 26,
-          y: attacker.y + Math.sin(attacker.aimAngle) * 26,
-          vx: Math.cos(attacker.aimAngle) * 680,
-          vy: Math.sin(attacker.aimAngle) * 680,
+          x: beam.position.x,
+          z: beam.position.z,
+          vx: dirX * 19,
+          vz: dirZ * 19,
           dmg: 32,
-          life: 0.9,
-          color: '#f87171',
-          big: true
+          life: 1.0,
+          color: 0xf87171,
+          mesh: beam
         });
       } else {
-        const radius = attacker.char.id === 'titan' ? 145 : 120;
+        const radius = attacker.char.id === 'titan' ? 3.8 : 3.2;
         const dmg = attacker.char.id === 'titan' ? 34 : 26;
-        spawnEffect(attacker.x, attacker.y, attacker.color, radius);
-        if (Math.hypot(target.x - attacker.x, target.y - attacker.y) <= radius + target.r) {
+        spawn3DEffect(attacker.x, attacker.z, attacker.char.color, radius);
+        if (Math.hypot(target.x - attacker.x, target.z - attacker.z) <= radius + target.r) {
           target.hp = Math.max(0, target.hp - dmg);
-          spawnEffect(target.x, target.y, '#fff', 34);
+          target.poseType = 'hit';
+          target.poseTimer = 0.2;
+          spawn3DEffect(target.x, target.z, 0xffffff, 2.4);
         }
       }
     }
@@ -679,7 +1033,7 @@
       if (!match || match.over || f.dashCd > 0) return;
       f.dashCd = 1.4;
       f.dashTimer = 0.16;
-      spawnEffect(f.x, f.y, f.color, 22);
+      spawn3DEffect(f.x, f.z, f.char.color, 1.8);
       playTone(420, 'triangle', 0.08, 0.07);
     }
 
@@ -718,7 +1072,7 @@
       if (match.p1Wins === 2 || match.p2Wins === 2 || match.round === 3) {
         match.matchDone = true;
         const overallWin = match.p1Wins > match.p2Wins;
-        title.textContent = overallWin ? 'VICTORY! YOU WON THE MATCH' : 'DEFEAT! RIVAL WON THE MATCH';
+        title.textContent = overallWin ? 'VICTORY! YOU WON THE 3D MATCH' : 'DEFEAT! RIVAL WON THE 3D MATCH';
         sub.textContent = `Final Score: ${match.p1Wins} - ${match.p2Wins} — Game by Priyanshu ( martiiinya )`;
         btnNext.textContent = 'Rematch (3 Rounds)';
       } else {
@@ -731,12 +1085,50 @@
 
     document.getElementById('btnNextRound').onclick = () => {
       if (!match) return;
-      if (match.matchDone) {
-        setupRound(1, 0, 0);
-      } else {
-        setupRound(match.round + 1, match.p1Wins, match.p2Wins);
-      }
+      if (match.matchDone) setupRound(1, 0, 0);
+      else setupRound(match.round + 1, match.p1Wins, match.p2Wins);
     };
+
+    function animateRigPose(f, dt, moving) {
+      const rig = f.rig;
+      rig.root.position.set(f.x, 0, f.z);
+      rig.root.rotation.y = f.yaw;
+
+      if (f.poseTimer > 0) {
+        f.poseTimer = Math.max(0, f.poseTimer - dt);
+        if (f.poseType === 'attack') {
+          rig.rightArmPivot.rotation.x = -1.45;
+          rig.leftArmPivot.rotation.x = 0.45;
+          rig.rightLegPivot.rotation.x = -0.5;
+        } else if (f.poseType === 'power') {
+          rig.rightArmPivot.rotation.x = -2.2;
+          rig.leftArmPivot.rotation.x = -2.2;
+          rig.torso.rotation.x = 0.18;
+        } else if (f.poseType === 'hit') {
+          rig.torso.rotation.x = -0.35;
+          rig.rightArmPivot.rotation.x = 0.5;
+          rig.leftArmPivot.rotation.x = 0.5;
+        }
+        return;
+      }
+
+      rig.torso.rotation.x = 0;
+      if (moving) {
+        f.walkPhase += dt * 11;
+        const swing = Math.sin(f.walkPhase) * 0.7;
+        rig.leftLegPivot.rotation.x = swing;
+        rig.rightLegPivot.rotation.x = -swing;
+        rig.leftArmPivot.rotation.x = -swing * 0.75;
+        rig.rightArmPivot.rotation.x = swing * 0.75;
+      } else {
+        // Fighting guard stance (Template 2 inspired)
+        const breath = Math.sin(performance.now() * 0.005) * 0.06;
+        rig.leftLegPivot.rotation.x = -0.22;
+        rig.rightLegPivot.rotation.x = 0.22;
+        rig.leftArmPivot.rotation.x = -0.75 + breath;
+        rig.rightArmPivot.rotation.x = -0.95 - breath;
+      }
+    }
 
     function stepGame(dt) {
       if (!match || match.over) return;
@@ -746,179 +1138,97 @@
         f.pwrCd = Math.max(0, f.pwrCd - dt);
         f.dashCd = Math.max(0, f.dashCd - dt);
         f.dashTimer = Math.max(0, f.dashTimer - dt);
-        f.slashAnim = Math.max(0, f.slashAnim - dt);
       });
 
+      // 360 movement: X right/left, Z down/up (screen Y -> world Z)
       let mx = joyVec.x;
-      let my = joyVec.y;
-      if (keys['w'] || keys['arrowup']) my -= 1;
-      if (keys['s'] || keys['arrowdown']) my += 1;
+      let mz = joyVec.y;
+      if (keys['w'] || keys['arrowup']) mz -= 1;
+      if (keys['s'] || keys['arrowdown']) mz += 1;
       if (keys['a'] || keys['arrowleft']) mx -= 1;
       if (keys['d'] || keys['arrowright']) mx += 1;
-      const len = Math.hypot(mx, my);
-      if (len > 1) { mx /= len; my /= len; }
+      const len = Math.hypot(mx, mz);
+      if (len > 1) { mx /= len; mz /= len; }
 
-      const p1Spd = p1.speed * (p1.dashTimer > 0 ? 2.4 : 1);
+      const p1Spd = p1.speed * (p1.dashTimer > 0 ? 2.3 : 1);
       p1.x += mx * p1Spd * dt;
-      p1.y += my * p1Spd * dt;
+      p1.z += mz * p1Spd * dt;
       if (len > 0.08) {
-        p1.aimAngle = Math.atan2(my, mx);
+        p1.yaw = Math.atan2(mx, mz);
       } else {
-        p1.aimAngle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+        p1.yaw = Math.atan2(p2.x - p1.x, p2.z - p1.z);
       }
-      resolveObstacleCollision(p1, map.obstacles);
+      resolveObstacle3D(p1, map.obstacles);
+      animateRigPose(p1, dt, len > 0.08);
 
+      // Rival AI
       const dx = p1.x - p2.x;
-      const dy = p1.y - p2.y;
-      const dist = Math.hypot(dx, dy);
-      p2.aimAngle = Math.atan2(dy, dx);
-      if (dist > 75) {
+      const dz = p1.z - p2.z;
+      const dist = Math.hypot(dx, dz);
+      p2.yaw = Math.atan2(dx, dz);
+      let p2Moving = false;
+      if (dist > 2.2) {
         p2.x += (dx / dist) * p2.speed * 0.72 * dt;
-        p2.y += (dy / dist) * p2.speed * 0.72 * dt;
+        p2.z += (dz / dist) * p2.speed * 0.72 * dt;
+        p2Moving = true;
       }
-      resolveObstacleCollision(p2, map.obstacles);
-      if (dist < 140 && p2.atkCd <= 0) doAttack(p2, p1);
-      if (dist < 160 && p2.pwrCd <= 0) doPower(p2, p1);
+      resolveObstacle3D(p2, map.obstacles);
+      animateRigPose(p2, dt, p2Moving);
 
+      if (dist < 3.5 && p2.atkCd <= 0) doAttack(p2, p1);
+      if (dist < 4.5 && p2.pwrCd <= 0) doPower(p2, p1);
+
+      // Projectiles
       for (let i = match.projectiles.length - 1; i >= 0; i--) {
         const pr = match.projectiles[i];
         pr.x += pr.vx * dt;
-        pr.y += pr.vy * dt;
+        pr.z += pr.vz * dt;
         pr.life -= dt;
+        pr.mesh.position.set(pr.x, 1.35, pr.z);
+
         const target = pr.fromPlayer ? p2 : p1;
-        if (Math.hypot(target.x - pr.x, target.y - pr.y) <= target.r + (pr.big ? 16 : 8)) {
+        if (Math.hypot(target.x - pr.x, target.z - pr.z) <= target.r + 0.55) {
           target.hp = Math.max(0, target.hp - pr.dmg);
-          spawnEffect(pr.x, pr.y, pr.color, pr.big ? 40 : 24);
+          target.poseType = 'hit';
+          target.poseTimer = 0.16;
+          spawn3DEffect(pr.x, pr.z, pr.color, 2.3);
+          scene.remove(pr.mesh);
           match.projectiles.splice(i, 1);
           continue;
         }
-        if (pr.life <= 0) match.projectiles.splice(i, 1);
+        if (pr.life <= 0 || Math.abs(pr.x) > 9 || Math.abs(pr.z) > 6.5) {
+          scene.remove(pr.mesh);
+          match.projectiles.splice(i, 1);
+        }
       }
 
+      // Effects
       for (let i = match.effects.length - 1; i >= 0; i--) {
         const ef = match.effects[i];
-        ef.r += (ef.maxR - ef.r) * Math.min(1, dt * 14);
-        ef.alpha -= dt * 3.5;
-        if (ef.alpha <= 0) match.effects.splice(i, 1);
+        ef.life -= dt;
+        ef.scale += (ef.maxScale - ef.scale) * Math.min(1, dt * 12);
+        ef.mesh.scale.set(ef.scale, ef.scale, 1);
+        ef.mesh.material.opacity = Math.max(0, ef.life * 2.8);
+        if (ef.life <= 0) {
+          scene.remove(ef.mesh);
+          match.effects.splice(i, 1);
+        }
       }
+
+      // Dynamic camera follow + shake
+      const midX = (p1.x + p2.x) * 0.32;
+      const midZ = (p1.z + p2.z) * 0.32 + 12.8;
+      let sx = 0, sy = 0;
+      if (shakeTime > 0) {
+        sx = (Math.random() - 0.5) * 0.35;
+        sy = (Math.random() - 0.5) * 0.35;
+      }
+      camera.position.lerp(new THREE.Vector3(midX + sx, 11.8 + sy, midZ), Math.min(1, dt * 6));
+      camera.lookAt(midX * 0.6, 0.7, (p1.z + p2.z) * 0.25);
 
       updateHud();
       if (p1.hp <= 0) finishRound(false);
       else if (p2.hp <= 0) finishRound(true);
-    }
-
-    function drawFighter(f) {
-      ctx.save();
-      ctx.translate(f.x, f.y);
-      ctx.rotate(f.aimAngle);
-
-      if (f.slashAnim > 0) {
-        ctx.beginPath();
-        ctx.arc(0, 0, f.wep.range, -0.85, 0.85);
-        ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
-        ctx.lineWidth = 8;
-        ctx.stroke();
-      }
-
-      ctx.fillStyle = f.color;
-      ctx.beginPath();
-      ctx.arc(0, 0, f.r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = '#ffffff';
-      ctx.stroke();
-
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(f.r - 4, -4, 14, 8);
-      ctx.restore();
-    }
-
-    function renderGame() {
-      const dpr = window.devicePixelRatio || 1;
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
-        canvas.width = w * dpr;
-        canvas.height = h * dpr;
-      }
-
-      ctx.save();
-      ctx.scale(dpr, dpr);
-
-      // Avengers-inspired tactical canvas backdrop
-      const grad = ctx.createRadialGradient(w * 0.5, h * 0.45, 40, w * 0.5, h * 0.5, Math.max(w, h) * 0.75);
-      grad.addColorStop(0, '#162238');
-      grad.addColorStop(0.55, '#0a1020');
-      grad.addColorStop(1, '#04070f');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, h);
-
-      ctx.save();
-      ctx.translate(w / 2, h / 2);
-      ctx.strokeStyle = 'rgba(248, 250, 252, 0.04)';
-      ctx.lineWidth = 8;
-      ctx.beginPath();
-      ctx.arc(0, 0, Math.min(w, h) * 0.34, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.fillStyle = 'rgba(248, 250, 252, 0.04)';
-      ctx.font = 'italic 900 180px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('A', 0, 8);
-      ctx.restore();
-
-      const scale = Math.min((w - 24) / ARENA_W, (h - 24) / ARENA_H);
-      let sx = 0, sy = 0;
-      if (shakeTime > 0) {
-        sx = (Math.random() - 0.5) * 10;
-        sy = (Math.random() - 0.5) * 10;
-      }
-
-      ctx.translate(w / 2 + sx, h / 2 + sy);
-      ctx.scale(scale, scale);
-
-      ctx.fillStyle = match.map.bg;
-      ctx.fillRect(-ARENA_W / 2, -ARENA_H / 2, ARENA_W, ARENA_H);
-      ctx.strokeStyle = match.map.grid;
-      ctx.lineWidth = 1;
-      for (let x = -ARENA_W / 2; x <= ARENA_W / 2; x += 50) {
-        ctx.beginPath(); ctx.moveTo(x, -ARENA_H / 2); ctx.lineTo(x, ARENA_H / 2); ctx.stroke();
-      }
-      for (let y = -ARENA_H / 2; y <= ARENA_H / 2; y += 50) {
-        ctx.beginPath(); ctx.moveTo(-ARENA_W / 2, y); ctx.lineTo(ARENA_W / 2, y); ctx.stroke();
-      }
-
-      ctx.strokeStyle = '#64748b';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(-ARENA_W / 2, -ARENA_H / 2, ARENA_W, ARENA_H);
-
-      ctx.fillStyle = '#334155';
-      ctx.strokeStyle = '#94a3b8';
-      ctx.lineWidth = 2;
-      for (const ob of match.map.obstacles) {
-        ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
-        ctx.strokeRect(ob.x, ob.y, ob.w, ob.h);
-      }
-
-      for (const pr of match.projectiles) {
-        ctx.fillStyle = pr.color;
-        ctx.beginPath();
-        ctx.arc(pr.x, pr.y, pr.big ? 13 : 7, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      for (const ef of match.effects) {
-        ctx.strokeStyle = ef.color;
-        ctx.globalAlpha = Math.max(0, ef.alpha);
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-      }
-
-      drawFighter(match.p1);
-      drawFighter(match.p2);
-      ctx.restore();
     }
 
     function loop(now) {
@@ -926,7 +1236,7 @@
       lastTime = now;
       if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
       stepGame(dt);
-      renderGame();
+      renderer.render(scene, camera);
       rafId = requestAnimationFrame(loop);
     }
   </script>
